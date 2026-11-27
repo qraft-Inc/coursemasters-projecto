@@ -62,9 +62,9 @@ const reviewSectionIcons: Record<ReviewSectionKey, typeof LayoutDashboard> = {
 
 const navigation: { id: ViewKey; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'reviews', label: 'Review center', icon: FileCheck2 },
   { id: 'workplan', label: 'Master workplan', icon: ListChecks },
   { id: 'timeline', label: 'Timeline', icon: GanttChartSquare },
-  { id: 'reviews', label: 'Review center', icon: FileCheck2 },
   { id: 'lms', label: 'LMS development', icon: MonitorCog },
 ]
 
