@@ -364,3 +364,139 @@
   padding: 0 11px;
   width: auto;
 }
+
+/* ==========================================================================
+   Milestone colours — M1 green, M2 blue, M3 amber, M4 purple.
+   Used on deliverable cards, milestone filter chips and Overview milestone badges.
+   ========================================================================== */
+.ms-m1 { --ms-accent: #3f8a5c; --ms-ink: #2b6343; --ms-tint: #e4f2e8; --ms-tint-2: #c9e5d3; }
+.ms-m2 { --ms-accent: #3f6fb0; --ms-ink: #2f5689; --ms-tint: #e5eef9; --ms-tint-2: #c8daf1; }
+.ms-m3 { --ms-accent: #c0862a; --ms-ink: #8a5f17; --ms-tint: #fbf0dc; --ms-tint-2: #f3dcb2; }
+.ms-m4 { --ms-accent: #7d55a6; --ms-ink: #5d3d80; --ms-tint: #f1e8f8; --ms-tint-2: #ddcbec; }
+
+/* Deliverable cards */
+.review-card.fancy-card:not(.ms-none) {
+  --fc-spotlight: color-mix(in srgb, var(--ms-accent) 13%, transparent);
+  --fc-border-glow: color-mix(in srgb, var(--ms-accent) 80%, transparent);
+  background: linear-gradient(180deg, var(--ms-tint) 0%, color-mix(in srgb, var(--ms-tint) 55%, #fff) 100%);
+  border-color: color-mix(in srgb, var(--ms-accent) 32%, transparent);
+}
+
+.review-card.fancy-card:not(.ms-none):hover {
+  border-color: color-mix(in srgb, var(--ms-accent) 55%, transparent);
+}
+
+.review-card.fancy-card:not(.ms-none)::before {
+  background: linear-gradient(90deg, var(--ms-accent), color-mix(in srgb, var(--ms-accent) 55%, #fff));
+  content: '';
+  height: 5px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 3;
+}
+
+.review-card:not(.ms-none) .review-cover-image .review-cover-kicker {
+  background: color-mix(in srgb, var(--ms-ink) 88%, transparent);
+}
+
+.review-cover-milestone {
+  background: linear-gradient(145deg, var(--ms-tint), var(--ms-tint-2));
+  color: var(--ms-ink);
+}
+
+/* Milestone filter chips */
+.milestone-chip[class*='ms-m'] b {
+  align-items: center;
+  color: var(--ms-ink);
+  display: inline-flex;
+  gap: 5px;
+}
+
+.milestone-chip[class*='ms-m'] b::before {
+  background: var(--ms-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-accent) 18%, transparent);
+  content: '';
+  height: 6px;
+  width: 6px;
+}
+
+.milestone-chip[class*='ms-m']:hover {
+  background: var(--ms-tint);
+  border-color: color-mix(in srgb, var(--ms-accent) 35%, transparent);
+}
+
+.milestone-chip.active[class*='ms-m'] {
+  background: var(--ms-accent);
+  border-color: var(--ms-accent);
+}
+
+.milestone-chip.active[class*='ms-m'] b {
+  color: #fff;
+}
+
+.milestone-chip.active[class*='ms-m'] b::before {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+}
+
+/* Overview milestone badges */
+.milestone-id:not(.ms-none) {
+  background: var(--ms-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ms-accent) 22%, transparent);
+  color: var(--ms-ink);
+}
+
+/* ---- Feedback & reverts page ---- */
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-panel {
+  overflow: hidden;
+  padding: 0;
+}
+
+.feedback-doc-bar {
+  align-items: center;
+  border-bottom: 1px solid rgba(23, 38, 34, 0.07);
+  display: flex;
+  gap: 11px;
+  padding: 13px 16px;
+}
+
+.feedback-doc-bar strong {
+  color: #26352d;
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.feedback-doc-bar small {
+  color: #8b9690;
+  display: block;
+  font-size: 8.5px;
+  margin-top: 2px;
+}
+
+.feedback-frame {
+  background: #fff;
+  border: 0;
+  display: block;
+  height: calc(100vh - 290px);
+  min-height: 560px;
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .feedback-frame {
+    height: 75vh;
+    min-height: 420px;
+  }
+}

@@ -44,8 +44,12 @@ import { FancyCard, FancyCardBadge, FancyCardDescription, FancyCardFooter, Fancy
 import './App.css'
 import './styles/fancy.css'
 
-type ViewKey = 'overview' | 'workplan' | 'timeline' | 'reviews' | 'lms' | 'import'
-const VIEW_KEYS: ViewKey[] = ['overview', 'workplan', 'timeline', 'reviews', 'lms', 'import']
+type ViewKey = 'overview' | 'workplan' | 'timeline' | 'reviews' | 'lms' | 'import' | 'feedback'
+const VIEW_KEYS: ViewKey[] = ['overview', 'workplan', 'timeline', 'reviews', 'lms', 'import', 'feedback']
+
+const FEEDBACK_DOC_ID = '1eDamwLWl4F0lQxfqUw3cB-7YrKt61ugy_elWOsyIlcw'
+const FEEDBACK_DOC_URL = `https://docs.google.com/document/d/${FEEDBACK_DOC_ID}/edit?usp=sharing`
+const FEEDBACK_DOC_PREVIEW_URL = `https://docs.google.com/document/d/${FEEDBACK_DOC_ID}/preview`
 
 function viewFromHash(): ViewKey {
   const key = window.location.hash.replace(/^#\/?/, '') as ViewKey
@@ -117,6 +121,11 @@ function reviewStatusBucket(status: string): ReviewStatusFilter | 'other' {
   return 'other'
 }
 
+/** Colour class for a milestone code: M1–M4 each have their own colour; anything else is neutral. */
+function milestoneTone(code: string | null): string {
+  return code && /^M[1-4]$/.test(code) ? `ms-${code.toLowerCase()}` : 'ms-none'
+}
+
 function safeExternalUrl(value: string): string | null {
   try {
     const url = new URL(value)
@@ -150,6 +159,7 @@ function App() {
   const [reviewStatusFilter, setReviewStatusFilter] = useState<ReviewStatusFilter>('all')
   const [reviewMilestoneFilter, setReviewMilestoneFilter] = useState('all')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [feedbackFrameKey, setFeedbackFrameKey] = useState(0)
   const refreshInFlight = useRef(false)
   const activeRequest = useRef<AbortController | null>(null)
 
@@ -242,7 +252,8 @@ function App() {
   const ownerOptions = [...new Set(tasks.flatMap((task) => splitOwners(task.owner)))].sort()
   const progress = progressFor(tasks)
   const summary = summarizeTasks(tasks)
-  const viewTitle = navigation.find((item) => item.id === activeView)?.label ?? 'Overview'
+  const toolTitles: Partial<Record<ViewKey, string>> = { import: 'Google Sheet connection', feedback: 'Feedback & reverts' }
+  const viewTitle = navigation.find((item) => item.id === activeView)?.label ?? toolTitles[activeView] ?? 'Overview'
 
   function renderOverview() {
     const metrics = [
@@ -321,13 +332,14 @@ function App() {
           <section className="panel workspaces-panel">
             <div className="panel-heading">
               <div><h2>Primary workspaces</h2><p>Focused on AniScholar's first delivery phase</p></div>
-              <span className="soft-count">04</span>
+              <span className="soft-count">05</span>
             </div>
             <div className="workspace-list">
               {[
                 { id: 'workplan' as const, label: 'Master workplan', note: `${dataset ? tasks.length : '—'} live source activities`, icon: ListChecks, tone: 'violet' },
                 { id: 'reviews' as const, label: 'Review center', note: `${dataset?.deliverables.length ?? '—'} deliverables`, icon: FileCheck2, tone: 'orange' },
                 { id: 'lms' as const, label: 'LMS development', note: 'Moodle technical track', icon: MonitorCog, tone: 'green' },
+                { id: 'feedback' as const, label: 'Feedback & reverts', note: 'Internal review & validation document', icon: MessageSquareText, tone: 'blue' },
                 { id: 'import' as const, label: 'Google Sheet connection', note: dataset ? 'Read-only live source' : 'Connecting to source', icon: FileSpreadsheet, tone: 'slate' },
               ].map((item) => {
                 const Icon = item.icon
@@ -374,7 +386,7 @@ function App() {
               <div className="milestone-list">
                 {dataset.milestones.map((milestone) => (
                   <div className="milestone-row" key={milestone.id}>
-                    <span className="milestone-id">{milestone.id}</span>
+                    <span className={`milestone-id ${milestoneTone(milestone.id)}`}>{milestone.id}</span>
                     <span className="milestone-name"><strong>{milestone.label.replace(/^M\d+\s*/, '')}</strong><small>Week {milestone.targetWeek || '—'} · {milestone.approvalRequirement || 'No requirement recorded'}</small></span>
                     <strong className="milestone-amount">UGX {milestone.amount.toLocaleString('en-UG')}</strong>
                   </div>
@@ -637,7 +649,7 @@ function App() {
                 return (
                   <button
                     aria-pressed={reviewMilestoneFilter === code}
-                    className={`review-filter-chip milestone-chip ${reviewMilestoneFilter === code ? 'active' : ''}`}
+                    className={`review-filter-chip milestone-chip ${code === 'all' ? '' : milestoneTone(code)} ${reviewMilestoneFilter === code ? 'active' : ''}`}
                     key={code}
                     onClick={() => setReviewMilestoneFilter(code)}
                     title={name ? `${code} · ${name}` : undefined}
@@ -685,15 +697,16 @@ function App() {
               const evidenceUrl = safeExternalUrl(item.evidence)
               const thumbnailUrl = safeThumbnailUrl(item.thumbnail)
               const section = REVIEW_SECTIONS.find((entry) => entry.key === reviewSectionFor(item))
+              const tone = milestoneTone(milestoneCode(item.milestone))
               return (
-                <FancyCard as="article" className="review-card" key={item.id}>
+                <FancyCard as="article" className={`review-card ${tone}`} key={item.id}>
                   {thumbnailUrl ? (
                     <div className="review-cover review-cover-image">
                       <img src={thumbnailUrl} alt="" loading="lazy" />
                       <span className="review-cover-kicker">DELIVERABLE · {item.milestone || 'UNSCHEDULED'}</span>
                     </div>
                   ) : (
-                  <div className={`review-cover review-cover-${index % 4}`} aria-hidden="true">
+                  <div className={`review-cover ${tone === 'ms-none' ? `review-cover-${index % 4}` : 'review-cover-milestone'}`} aria-hidden="true">
                     <span className="review-cover-kicker">DELIVERABLE · {item.milestone || 'UNSCHEDULED'}</span>
                     <FileCheck2 size={37} strokeWidth={1.4} />
                     <strong>{item.id}</strong>
@@ -805,6 +818,35 @@ function App() {
     )
   }
 
+  function renderFeedback() {
+    return (
+      <>
+        <section className="page-intro">
+          <div><span className="eyebrow dark-eyebrow">CLIENT FEEDBACK</span><h1>Feedback & reverts</h1><p>LMS and course review comments, requested revisions and their status, from the shared internal review & validation document.</p></div>
+          <div className="feedback-actions">
+            <button className="button button-outline" onClick={() => setFeedbackFrameKey((key) => key + 1)} type="button"><RefreshCw size={16} /> Reload document</button>
+            <a className="button button-primary" href={FEEDBACK_DOC_URL} rel="noreferrer" target="_blank"><ExternalLink size={16} /> Open in Google Docs</a>
+          </div>
+        </section>
+        <section className="panel feedback-panel">
+          <div className="feedback-doc-bar">
+            <span className="fancy-icon"><MessageSquareText size={16} strokeWidth={1.5} /></span>
+            <div><strong>WRC E-Learning Course · Internal Review & Validation</strong><small>Live Google Doc · read-only preview</small></div>
+          </div>
+          <iframe
+            className="feedback-frame"
+            key={feedbackFrameKey}
+            referrerPolicy="no-referrer"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            src={FEEDBACK_DOC_PREVIEW_URL}
+            title="Feedback and reverts document"
+          />
+        </section>
+        <div className="source-note"><LockKeyhole size={15} /> This is a read-only preview. To add comments or update a revert's status, use Open in Google Docs. Google may take a few minutes to show recent edits here.</div>
+      </>
+    )
+  }
+
   function renderActiveView() {
     switch (activeView) {
       case 'workplan': return renderWorkplan()
@@ -812,6 +854,7 @@ function App() {
       case 'reviews': return renderReviews()
       case 'lms': return renderLms()
       case 'import': return renderImport()
+      case 'feedback': return renderFeedback()
       default: return renderOverview()
     }
   }
@@ -826,7 +869,7 @@ function App() {
         <nav className="main-nav" aria-label="Primary navigation">
           {navigation.map((item) => { const Icon = item.icon; return <button aria-current={activeView === item.id ? 'page' : undefined} className={activeView === item.id ? 'nav-item active' : 'nav-item'} key={item.id} onClick={() => { setActiveView(item.id); setMobileMenuOpen(false) }} type="button"><Icon size={18} /><span>{item.label}</span>{item.id === 'workplan' && dataset && <span className="nav-count">{tasks.length}</span>}</button> })}
         </nav>
-        <div className="sidebar-section"><div className="sidebar-label">DELIVERY TOOLS</div><button className={`nav-item ${activeView === 'import' ? 'active' : ''}`} onClick={() => { setActiveView('import'); setMobileMenuOpen(false) }} type="button"><FileSpreadsheet size={18} /><span>Google Sheet connection</span></button><button className="nav-item disabled-nav" title="Available as the project workspace expands" type="button"><MessageSquareText size={18} /><span>Reports</span></button></div>
+        <div className="sidebar-section"><div className="sidebar-label">DELIVERY TOOLS</div><button className={`nav-item ${activeView === 'import' ? 'active' : ''}`} onClick={() => { setActiveView('import'); setMobileMenuOpen(false) }} type="button"><FileSpreadsheet size={18} /><span>Google Sheet connection</span></button><button aria-current={activeView === 'feedback' ? 'page' : undefined} className={`nav-item ${activeView === 'feedback' ? 'active' : ''}`} onClick={() => { setActiveView('feedback'); setMobileMenuOpen(false) }} type="button"><MessageSquareText size={18} /><span>Feedback & reverts</span></button></div>
         <div className="sidebar-spacer" />
         <div className={`local-mode ${refreshError ? 'connection-offline' : dataset ? 'connection-online' : ''}`}><span><LockKeyhole size={15} /></span><div><strong>Read-only source</strong><small>Google Sheets</small></div><i /></div>
         <div className="sidebar-profile"><div className="profile-avatar">PM</div><div><strong>Project manager</strong><small>Read-only view</small></div><ChevronDown size={15} /></div>
