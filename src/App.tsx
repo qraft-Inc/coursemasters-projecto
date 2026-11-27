@@ -3,7 +3,6 @@ import {
   AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
-  BookOpenCheck,
   CalendarDays,
   ChevronDown,
   ClipboardList,
@@ -34,7 +33,6 @@ import {
 import {
   SOURCE_SHEETS,
   type ImportedDataset,
-  type MicroLesson,
   type WorkplanTask,
 } from './lib/types'
 import { fetchGoogleSheetDataset, GOOGLE_SHEET_URL, REFRESH_INTERVAL_MS } from './lib/google-sheets'
@@ -44,8 +42,8 @@ import anischolarLogo from './assets/anischolar-logo.png'
 import qraftLogo from './assets/qraft-academy-logo.png'
 import './App.css'
 
-type ViewKey = 'overview' | 'workplan' | 'timeline' | 'production' | 'reviews' | 'lms' | 'import'
-const VIEW_KEYS: ViewKey[] = ['overview', 'workplan', 'timeline', 'production', 'reviews', 'lms', 'import']
+type ViewKey = 'overview' | 'workplan' | 'timeline' | 'reviews' | 'lms' | 'import'
+const VIEW_KEYS: ViewKey[] = ['overview', 'workplan', 'timeline', 'reviews', 'lms', 'import']
 
 function viewFromHash(): ViewKey {
   const key = window.location.hash.replace(/^#\/?/, '') as ViewKey
@@ -64,40 +62,8 @@ const navigation: { id: ViewKey; label: string; icon: typeof LayoutDashboard }[]
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'workplan', label: 'Master workplan', icon: ListChecks },
   { id: 'timeline', label: 'Timeline', icon: GanttChartSquare },
-  { id: 'production', label: 'Course production', icon: Workflow },
   { id: 'reviews', label: 'Review center', icon: FileCheck2 },
   { id: 'lms', label: 'LMS development', icon: MonitorCog },
-]
-
-const modules = [
-  { code: 'M0', title: 'Course Orientation and Learning Journey', kind: 'Orientation' },
-  { code: 'M1', title: 'Personal Development', kind: 'Core module' },
-  { code: 'M2', title: 'Interpersonal Effectiveness', kind: 'Core module' },
-  { code: 'M3', title: 'Professionalism', kind: 'Core module' },
-  { code: 'M4', title: 'Digital Ethos', kind: 'Core module' },
-  { code: 'M5', title: 'Entrepreneurship Mindset', kind: 'Core module' },
-  { code: 'M6', title: 'Basic Employment and Labour Laws', kind: 'Core module' },
-  { code: 'MZ', title: 'Course Conclusion, Capstone and Next Steps', kind: 'Closing' },
-]
-
-const coreModuleCodes = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6']
-const productionStages = [
-  'Instructional design',
-  'Script drafting',
-  'Script review',
-  'Script approval',
-  'Storyboarding',
-  'Storyboard approval',
-  'Voice-over recording',
-  'Audio editing',
-  'Illustration and animation',
-  'Video production',
-  'Transcript and accessibility review',
-  'H5P and assessment authoring',
-  'Internal QA',
-  'Moodle staging integration',
-  'Client review',
-  'Final acceptance',
 ]
 
 const EMPTY_TASKS: WorkplanTask[] = []
@@ -111,18 +77,6 @@ const workbookHints: Record<(typeof SOURCE_SHEETS)[number], string> = {
   'Decisions and Changes': 'Open decisions and requested changes',
   'Payment Milestones': 'Contract gates, amounts and payment status',
   'Team and Contacts': 'Project team, roles and decision authority',
-}
-
-function createLessonPlaceholders(): MicroLesson[] {
-  return Array.from({ length: 36 }, (_, index) => ({
-    id: `CORE-${String(index + 1).padStart(2, '0')}`,
-    sequence: index + 1,
-    moduleCode: null,
-    title: 'Title Pending Verification',
-    titleVerified: false,
-    stage: productionStages[0],
-    status: 'Not started',
-  }))
 }
 
 function dateLabel(value: string): string {
@@ -193,7 +147,6 @@ function App() {
   const [reviewSection, setReviewSection] = useState<ReviewSectionFilter>('all')
   const [reviewStatusFilter, setReviewStatusFilter] = useState<ReviewStatusFilter>('all')
   const [reviewMilestoneFilter, setReviewMilestoneFilter] = useState('all')
-  const [lessonFilter, setLessonFilter] = useState('All modules')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const refreshInFlight = useRef(false)
   const activeRequest = useRef<AbortController | null>(null)
@@ -206,10 +159,7 @@ function App() {
     setIsRefreshing(true)
     try {
       const incoming = await fetchGoogleSheetDataset(fetch, controller.signal)
-      setDataset((current) => ({
-        ...incoming,
-        microLessons: current?.microLessons ?? createLessonPlaceholders(),
-      }))
+      setDataset(incoming)
       setLastRefreshed(new Date().toISOString())
       setRefreshError('')
     } catch (error) {
@@ -295,7 +245,7 @@ function App() {
   function renderOverview() {
     const metrics = [
       { label: 'Workplan activities', value: dataset ? String(tasks.length) : '—', detail: dataset ? 'Live sheet records' : 'Waiting for Google Sheets', icon: ListChecks },
-      { label: 'Core micro-lessons', value: '36', detail: 'Titles pending verification', icon: BookOpenCheck },
+      { label: 'Deliverables', value: dataset ? String(dataset.deliverables.length) : '—', detail: dataset ? 'Live review register' : 'Waiting for Google Sheets', icon: FileCheck2 },
       { label: 'Payment milestones', value: dataset ? String(dataset.milestones.length) : '—', detail: dataset ? 'Live sheet gates' : 'Waiting for Google Sheets', icon: Flag },
       { label: 'Project duration', value: '12 weeks', detail: 'Proposed baseline', icon: CalendarDays },
     ]
@@ -306,7 +256,7 @@ function App() {
           <div className="welcome-copy">
             <div className="eyebrow"><span className="status-dot" /> ANI SCHOLAR · WORK READINESS COURSE</div>
             <h1>Project delivery,<br />with a clearer view.</h1>
-            <p>One workspace for course production, LMS development, reviews and delivery milestones.</p>
+            <p>One workspace for the workplan, LMS development, reviews and delivery milestones.</p>
             <div className="welcome-meta">
               <span><CalendarDays size={15} /> 2 Nov 2026 – 24 Jan 2027 <i>proposed</i></span>
               <span><Users size={15} /> AniScholar Career Hub Ltd</span>
@@ -369,12 +319,11 @@ function App() {
           <section className="panel workspaces-panel">
             <div className="panel-heading">
               <div><h2>Primary workspaces</h2><p>Focused on AniScholar's first delivery phase</p></div>
-              <span className="soft-count">05</span>
+              <span className="soft-count">04</span>
             </div>
             <div className="workspace-list">
               {[
                 { id: 'workplan' as const, label: 'Master workplan', note: `${dataset ? tasks.length : '—'} live source activities`, icon: ListChecks, tone: 'violet' },
-                { id: 'production' as const, label: 'Course production', note: 'Modules & micro-lessons', icon: BookOpenCheck, tone: 'blue' },
                 { id: 'reviews' as const, label: 'Review center', note: `${dataset?.deliverables.length ?? '—'} deliverables`, icon: FileCheck2, tone: 'orange' },
                 { id: 'lms' as const, label: 'LMS development', note: 'Moodle technical track', icon: MonitorCog, tone: 'green' },
                 { id: 'import' as const, label: 'Google Sheet connection', note: dataset ? 'Read-only live source' : 'Connecting to source', icon: FileSpreadsheet, tone: 'slate' },
@@ -592,56 +541,6 @@ function App() {
     )
   }
 
-  function renderProduction() {
-    return (
-      <>
-        <section className="page-intro">
-          <div><span className="eyebrow dark-eyebrow">COURSE WORKSPACE</span><h1>Course production</h1><p>Modules and micro-lessons move through a clear production and review pipeline.</p></div>
-          <span className="reference-tag"><BookOpenCheck size={14} /> Curriculum titles pending verification</span>
-        </section>
-        <section className="panel modules-panel">
-          <div className="panel-heading"><div><h2>Course structure</h2><p>Module structure from the approved project brief</p></div><span className="soft-count">08</span></div>
-          <div className="module-grid">
-            {modules.map((module, index) => (
-              <article className={`module-card ${index === 0 || index === 7 ? 'module-edge' : ''}`} key={module.code}>
-                <div className="module-top"><span className="module-code">{module.code}</span><span className="module-kind">{module.kind}</span></div>
-                <h3>{module.title}</h3>
-                <div className="module-bottom"><span><CircleDot size={13} /> {module.kind === 'Core module' ? 'Lesson titles pending verification' : 'Structure defined'}</span><span className="module-arrow"><ArrowUpRight size={15} /></span></div>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section className="panel pipeline-panel">
-          <div className="panel-heading"><div><h2>Micro-lesson pipeline</h2><p>Read-only placeholders until shared application storage is configured</p></div><span className="reference-tag">36 core lessons in scope</span></div>
-          <div className="pipeline-stages">
-            {productionStages.map((stage, index) => (
-              <div className="pipeline-stage" key={stage}><span className="stage-number">{String(index + 1).padStart(2, '0')}</span><span>{stage}</span>{index < productionStages.length - 1 && <i />}</div>
-            ))}
-          </div>
-          {!dataset?.microLessons.length ? (
-            <div className="empty-banner"><BookOpenCheck size={19} /><div><strong>Connecting the live sheet</strong><span>36 numbered placeholders will appear after the first successful sheet refresh; no lesson titles or module assignments are assumed.</span></div></div>
-          ) : (
-            <div className="lesson-list-panel">
-              <div className="lesson-toolbar"><div><strong>Core micro-lessons</strong><small>{dataset.microLessons.length} generated placeholders · not stored in the Google Sheet</small></div><select aria-label="Filter micro-lessons by module" value={lessonFilter} onChange={(event) => setLessonFilter(event.target.value)}><option>All modules</option><option>Unassigned</option>{coreModuleCodes.map((code) => <option key={code}>{code}</option>)}</select></div>
-              <div className="lesson-table-scroll"><table className="lesson-table"><thead><tr><th>Sequence</th><th>Title</th><th>Module</th><th>Production stage</th><th>Status</th><th>Title check</th></tr></thead><tbody>
-                {dataset.microLessons.filter((lesson) => lessonFilter === 'All modules' || (lessonFilter === 'Unassigned' ? !lesson.moduleCode : lesson.moduleCode === lessonFilter)).map((lesson) => (
-                  <tr key={lesson.id}>
-                    <td><span className="lesson-code">{lesson.id}</span></td>
-                    <td><span className={lesson.titleVerified ? 'lesson-title verified' : 'lesson-title'}>{lesson.title}</span></td>
-                    <td>{lesson.moduleCode ?? 'Unassigned'}</td>
-                    <td>{lesson.stage}</td>
-                    <td>{lesson.status}</td>
-                    <td>{lesson.titleVerified ? 'Verified' : 'Pending'}</td>
-                  </tr>
-                ))}
-              </tbody></table></div>
-            </div>
-          )}
-        </section>
-      </>
-    )
-  }
-
   function renderReviews() {
     const allDeliverables = dataset?.deliverables ?? []
     const sectionCounts = Object.fromEntries(
@@ -832,7 +731,7 @@ function App() {
     const lmsTasks = tasks.filter((task) => /lms|moodle/i.test(`${task.workstream} ${task.activity}`))
     return (
       <>
-        <section className="page-intro"><div><span className="eyebrow dark-eyebrow">TECHNICAL DELIVERY</span><h1>LMS development</h1><p>Keep Moodle architecture, configuration, integration and testing visible alongside course production.</p></div><span className="workspace-icon green"><MonitorCog size={17} /> Moodle</span></section>
+        <section className="page-intro"><div><span className="eyebrow dark-eyebrow">TECHNICAL DELIVERY</span><h1>LMS development</h1><p>Keep Moodle architecture, configuration, integration and testing visible alongside the rest of the delivery plan.</p></div><span className="workspace-icon green"><MonitorCog size={17} /> Moodle</span></section>
         <div className="lms-overview">
           {[
             { title: 'Discovery & architecture', icon: Search, description: 'Requirements, hosting and technical decisions' },
@@ -863,7 +762,7 @@ function App() {
             </div>
             <div className="source-file"><Clock3 size={15} /><span>Last successful refresh: <strong>{lastRefreshed ? dateTimeLabel(lastRefreshed) : 'Not connected yet'}</strong></span></div>
             {refreshError && <div className="notice error-notice"><AlertCircle size={16} />{refreshError}</div>}
-            <div className="import-assurance"><ShieldCheck size={16} /><span>ProjectOS does not store sheet data in this browser and does not change the source sheet. Workplan and lesson editing are disabled until shared application storage is configured.</span></div>
+            <div className="import-assurance"><ShieldCheck size={16} /><span>ProjectOS does not store sheet data in this browser and does not change the source sheet. Workplan editing is disabled until shared application storage is configured.</span></div>
             <div className="reconciliation-caution"><LockKeyhole size={15} /> This direct connection reads the sheet without Google sign-in. Anyone who can access a deployed ProjectOS page may be able to read these source records; restrict app access appropriately.</div>
           </div>
           <div className="panel import-summary">
@@ -894,7 +793,6 @@ function App() {
     switch (activeView) {
       case 'workplan': return renderWorkplan()
       case 'timeline': return renderTimeline()
-      case 'production': return renderProduction()
       case 'reviews': return renderReviews()
       case 'lms': return renderLms()
       case 'import': return renderImport()
