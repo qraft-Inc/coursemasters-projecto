@@ -40,7 +40,9 @@ import { CONTRACT_MILESTONES, milestoneCode, REVIEW_SECTIONS, reviewSectionFor, 
 import { buildTimeline, daysOverdue, isOverdue, ownerWorkload, parseSheetDate, splitOwners, summarizeTasks } from './lib/analytics'
 import anischolarLogo from './assets/anischolar-logo.png'
 import qraftLogo from './assets/qraft-academy-logo.png'
+import { FancyCard, FancyCardBadge, FancyCardDescription, FancyCardFooter, FancyCardIcon, FancyCardTitle } from './components/ui/fancy-card'
 import './App.css'
+import './styles/fancy.css'
 
 type ViewKey = 'overview' | 'workplan' | 'timeline' | 'reviews' | 'lms' | 'import'
 const VIEW_KEYS: ViewKey[] = ['overview', 'workplan', 'timeline', 'reviews', 'lms', 'import']
@@ -286,12 +288,12 @@ function App() {
           {metrics.map((metric, index) => {
             const Icon = metric.icon
             return (
-              <article className={`metric-card metric-${index + 1}`} key={metric.label}>
-                <div className="metric-top"><span className="metric-icon"><Icon size={17} /></span><span className="metric-reference">{dataset ? 'LIVE' : 'WAITING'}</span></div>
+              <FancyCard as="article" className={`metric-card metric-${index + 1}`} key={metric.label} style={{ animationDelay: `${index * 60}ms` }}>
+                <div className="metric-top"><span className="metric-icon"><Icon size={17} strokeWidth={1.5} /></span><span className="metric-reference">{dataset ? 'LIVE' : 'WAITING'}</span></div>
                 <strong>{metric.value}</strong>
                 <span className="metric-label">{metric.label}</span>
                 <span className="metric-detail">{metric.detail}</span>
-              </article>
+              </FancyCard>
             )
           })}
         </div>
@@ -331,7 +333,7 @@ function App() {
                 const Icon = item.icon
                 return (
                   <button className="workspace-row" key={item.id} onClick={() => setActiveView(item.id)} type="button">
-                    <span className={`workspace-icon ${item.tone}`}><Icon size={17} /></span>
+                    <span className={`workspace-icon ${item.tone}`}><Icon size={17} strokeWidth={1.5} /></span>
                     <span className="workspace-text"><strong>{item.label}</strong><small>{item.note}</small></span>
                     <ArrowUpRight size={16} className="workspace-arrow" />
                   </button>
@@ -354,11 +356,11 @@ function App() {
                 const streamTasks = tasks.filter((task) => task.workstream === stream)
                 const streamProgress = progressFor(streamTasks)
                 return (
-                  <button className="stream-card" key={stream} onClick={() => { setStreamFilter(stream); setActiveView('workplan') }} type="button">
+                  <FancyCard as="button" className="stream-card" key={stream} onClick={() => { setStreamFilter(stream); setActiveView('workplan') }} spotlightSize={240} type="button">
                     <span>{stream}</span><strong>{streamProgress}%</strong>
                     <div className="tiny-track"><i style={{ width: `${streamProgress}%` }} /></div>
                     <small>{streamTasks.length} activities · {summarizeTasks(streamTasks).completed} completed</small>
-                  </button>
+                  </FancyCard>
                 )
               })}
             </div>
@@ -586,38 +588,42 @@ function App() {
           <button className="button button-primary" disabled={isRefreshing} onClick={() => void refreshFromSheet()} type="button"><RefreshCw size={16} className={isRefreshing ? 'spin-icon' : ''} /> {isRefreshing ? 'Refreshing…' : 'Refresh reviews'}</button>
         </section>
         <nav className="review-section-tabs" aria-label="Review sections">
-          <button
+          <FancyCard
             aria-pressed={reviewSection === 'all'}
+            as="button"
             className={`review-section-tab ${reviewSection === 'all' ? 'active' : ''}`}
             onClick={() => setReviewSection('all')}
+            shimmer={reviewSection === 'all'}
             type="button"
           >
-            <span className="review-section-icon"><FileCheck2 size={17} /></span>
+            <span className="review-section-icon"><FileCheck2 size={17} strokeWidth={1.5} /></span>
             <span className="review-section-text"><strong>All sections</strong><small>Every deliverable in the register</small></span>
             <span className="review-section-count">{allDeliverables.length}</span>
-          </button>
+          </FancyCard>
           {REVIEW_SECTIONS.map((section) => {
             const Icon = reviewSectionIcons[section.key]
             return (
-              <button
+              <FancyCard
                 aria-pressed={reviewSection === section.key}
+                as="button"
                 className={`review-section-tab review-section-${section.key} ${reviewSection === section.key ? 'active' : ''}`}
                 key={section.key}
                 onClick={() => setReviewSection(section.key)}
+                shimmer={reviewSection === section.key}
                 type="button"
               >
-                <span className="review-section-icon"><Icon size={17} /></span>
+                <span className="review-section-icon"><Icon size={17} strokeWidth={1.5} /></span>
                 <span className="review-section-text"><strong>{section.label}</strong><small>{section.description}</small></span>
                 <span className="review-section-count">{sectionCounts[section.key]}</span>
-              </button>
+              </FancyCard>
             )
           })}
         </nav>
         <section className="review-summary-grid">
-          <article className="review-summary-card"><span>{activeSection ? `${activeSection.short} deliverables` : 'Total deliverables'}</span><strong>{reviewCounts.all}</strong><small>{activeSection ? activeSection.label : 'Live source register'}</small></article>
-          <article className="review-summary-card review-summary-pending"><span>Awaiting submission</span><strong>{reviewCounts.pending}</strong><small>Not yet submitted</small></article>
-          <article className="review-summary-card review-summary-review"><span>Submitted / in review</span><strong>{reviewCounts['in-review']}</strong><small>Review status in source</small></article>
-          <article className="review-summary-card review-summary-approved"><span>Approved</span><strong>{reviewCounts.approved}</strong><small>Approval recorded</small></article>
+          <FancyCard as="article" style={{ animationDelay: `0ms` }} className="review-summary-card"><span>{activeSection ? `${activeSection.short} deliverables` : 'Total deliverables'}</span><strong>{reviewCounts.all}</strong><small>{activeSection ? activeSection.label : 'Live source register'}</small></FancyCard>
+          <FancyCard as="article" style={{ animationDelay: `60ms` }} className="review-summary-card review-summary-pending"><span>Awaiting submission</span><strong>{reviewCounts.pending}</strong><small>Not yet submitted</small></FancyCard>
+          <FancyCard as="article" style={{ animationDelay: `120ms` }} className="review-summary-card review-summary-review"><span>Submitted / in review</span><strong>{reviewCounts['in-review']}</strong><small>Review status in source</small></FancyCard>
+          <FancyCard as="article" style={{ animationDelay: `180ms` }} className="review-summary-card review-summary-approved"><span>Approved</span><strong>{reviewCounts.approved}</strong><small>Approval recorded</small></FancyCard>
         </section>
         <section className="panel review-toolbar">
           <div className="review-controls">
@@ -680,7 +686,7 @@ function App() {
               const thumbnailUrl = safeThumbnailUrl(item.thumbnail)
               const section = REVIEW_SECTIONS.find((entry) => entry.key === reviewSectionFor(item))
               return (
-                <article className="review-card" key={item.id}>
+                <FancyCard as="article" className="review-card" key={item.id}>
                   {thumbnailUrl ? (
                     <div className="review-cover review-cover-image">
                       <img src={thumbnailUrl} alt="" loading="lazy" />
@@ -717,7 +723,7 @@ function App() {
                       <a className="review-source-link" href={GOOGLE_SHEET_URL} rel="noreferrer" target="_blank">Open source <ExternalLink size={12} /></a>
                     </div>
                   </div>
-                </article>
+                </FancyCard>
               )
             })}
           </section>
@@ -738,7 +744,17 @@ function App() {
             { title: 'Build & configuration', icon: MonitorCog, description: 'Course setup, access and integrations' },
             { title: 'Quality & UAT', icon: ShieldCheck, description: 'Test cases, defects and acceptance evidence' },
             { title: 'Handover', icon: Users, description: 'Administrator training and final documentation' },
-          ].map((item) => { const Icon = item.icon; return <article className="lms-step" key={item.title}><span><Icon size={18} /></span><strong>{item.title}</strong><small>{item.description}</small><div className="step-status"><i /> From the workplan</div></article> })}
+          ].map((item, index) => {
+            const Icon = item.icon
+            return (
+              <FancyCard as="article" className="lms-step" key={item.title} style={{ animationDelay: `${index * 60}ms` }}>
+                <FancyCardIcon><Icon size={18} strokeWidth={1.5} /></FancyCardIcon>
+                <FancyCardTitle>{item.title}</FancyCardTitle>
+                <FancyCardDescription>{item.description}</FancyCardDescription>
+                <FancyCardFooter><FancyCardBadge><i /> From the workplan</FancyCardBadge></FancyCardFooter>
+              </FancyCard>
+            )
+          })}
         </div>
         <section className="panel table-panel lms-task-panel"><div className="panel-heading"><div><h2>LMS-related activities</h2><p>Derived from the live workplan—not a separate source of task data</p></div><span className="soft-count">{lmsTasks.length}</span></div>{lmsTasks.length ? <div className="compact-task-list">{lmsTasks.map((task) => <div key={task.id}><span className="activity-id">{task.id}</span><strong>{task.activity}</strong><span className={`status-text ${statusTone(task.status)}`}>{task.status}</span><span>{dateLabel(task.plannedFinish)}</span></div>)}</div> : <EmptyState title="No LMS activities found" text="No matching Moodle activities were returned by the live sheet." />}</section>
       </>
@@ -781,7 +797,7 @@ function App() {
           <div className="panel-heading"><div><h2>Source tabs</h2><p>Each tab is fetched directly from Google Sheets on refresh.</p></div><span className="soft-count">{dataset ? Object.keys(dataset.rawSheets).length : 0}/08</span></div>
           <div className="source-tabs-grid">{SOURCE_SHEETS.map((sheet) => {
             const count = dataset?.rawSheets[sheet]?.length
-            return <div className={`source-tab ${count !== undefined ? 'source-tab-ready' : ''}`} key={sheet}><span className="tab-check"><CircleDot size={14} /></span><span><strong>{sheet}</strong><small>{count === undefined ? workbookHints[sheet] : `${count} live source rows`}</small></span>{count !== undefined && <span className="tab-count">{count}</span>}</div>
+            return <FancyCard className={`source-tab ${count !== undefined ? 'source-tab-ready' : ''}`} key={sheet} spotlightSize={220}><span className="tab-check"><CircleDot size={14} /></span><span><strong>{sheet}</strong><small>{count === undefined ? workbookHints[sheet] : `${count} live source rows`}</small></span>{count !== undefined && <span className="tab-count">{count}</span>}</FancyCard>
           })}</div>
         </section>
         <div className="source-note"><LockKeyhole size={15} /> The app keeps the current sheet snapshot in memory only. It is discarded when this page closes.</div>
@@ -853,7 +869,7 @@ function KpiStrip({ tasks, scoped }: { tasks: WorkplanTask[]; scoped: boolean })
   ]
   return (
     <section className="kpi-strip" aria-label="Activity summary">
-      {items.map((item) => <article className="kpi-card" key={item.label}><span>{item.label}</span><strong className={item.tone}>{item.value}</strong></article>)}
+      {items.map((item, index) => <FancyCard as="article" className="kpi-card" key={item.label} spotlightSize={220} style={{ animationDelay: `${index * 40}ms` }}><span>{item.label}</span><strong className={item.tone}>{item.value}</strong></FancyCard>)}
     </section>
   )
 }
