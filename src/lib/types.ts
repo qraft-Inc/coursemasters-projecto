@@ -54,6 +54,8 @@ export interface Deliverable {
   evidence: string
   /** Optional cover image URL from the sheet's "Thumbnail" column. */
   thumbnail: string
+  /** Optional review section from the sheet's "Section" column (blank means inferred). */
+  section: string
 }
 
 export interface PaymentMilestone {

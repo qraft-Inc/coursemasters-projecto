@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   CalendarDays,
   ChevronDown,
+  ClipboardList,
   CircleCheck,
   CircleDot,
   Clock3,
@@ -16,6 +17,7 @@ import {
   FileSpreadsheet,
   Flag,
   Gauge,
+  GraduationCap,
   LayoutDashboard,
   ListChecks,
   LockKeyhole,
@@ -36,6 +38,7 @@ import {
   type WorkplanTask,
 } from './lib/types'
 import { fetchGoogleSheetDataset, GOOGLE_SHEET_URL, REFRESH_INTERVAL_MS } from './lib/google-sheets'
+import { CONTRACT_MILESTONES, milestoneCode, REVIEW_SECTIONS, reviewSectionFor, type ReviewSectionKey } from './lib/review-sections'
 import { buildTimeline, daysOverdue, isOverdue, ownerWorkload, parseSheetDate, splitOwners, summarizeTasks } from './lib/analytics'
 import anischolarLogo from './assets/anischolar-logo.png'
 import qraftLogo from './assets/qraft-academy-logo.png'
@@ -49,6 +52,13 @@ function viewFromHash(): ViewKey {
   return VIEW_KEYS.includes(key) ? key : 'overview'
 }
 type ReviewStatusFilter = 'all' | 'pending' | 'in-review' | 'approved'
+type ReviewSectionFilter = 'all' | ReviewSectionKey
+
+const reviewSectionIcons: Record<ReviewSectionKey, typeof LayoutDashboard> = {
+  'project-management': ClipboardList,
+  lms: MonitorCog,
+  'course-development': GraduationCap,
+}
 
 const navigation: { id: ViewKey; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -180,8 +190,9 @@ function App() {
   const [streamFilter, setStreamFilter] = useState('All workstreams')
   const [ownerFilter, setOwnerFilter] = useState('All owners')
   const [reviewSearch, setReviewSearch] = useState('')
+  const [reviewSection, setReviewSection] = useState<ReviewSectionFilter>('all')
   const [reviewStatusFilter, setReviewStatusFilter] = useState<ReviewStatusFilter>('all')
-  const [reviewMilestoneFilter, setReviewMilestoneFilter] = useState('All milestones')
+  const [reviewMilestoneFilter, setReviewMilestoneFilter] = useState('all')
   const [lessonFilter, setLessonFilter] = useState('All modules')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const refreshInFlight = useRef(false)
@@ -632,8 +643,25 @@ function App() {
   }
 
   function renderReviews() {
-    const deliverables = dataset?.deliverables ?? []
-    const milestones = [...new Set(deliverables.map((item) => item.milestone).filter(Boolean))]
+    const allDeliverables = dataset?.deliverables ?? []
+    const sectionCounts = Object.fromEntries(
+      REVIEW_SECTIONS.map((section) => [section.key, allDeliverables.filter((item) => reviewSectionFor(item) === section.key).length]),
+    ) as Record<ReviewSectionKey, number>
+    const deliverables = reviewSection === 'all'
+      ? allDeliverables
+      : allDeliverables.filter((item) => reviewSectionFor(item) === reviewSection)
+    const activeSection = REVIEW_SECTIONS.find((section) => section.key === reviewSection)
+    const extraMilestoneCodes = [...new Set(allDeliverables.map((item) => milestoneCode(item.milestone)).filter((code): code is string => Boolean(code)))]
+      .filter((code) => !(CONTRACT_MILESTONES as readonly string[]).includes(code))
+      .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+    const milestoneOptions = [...CONTRACT_MILESTONES, ...extraMilestoneCodes]
+    const milestoneCounts: Record<string, number> = { all: deliverables.length }
+    for (const item of deliverables) {
+      const code = milestoneCode(item.milestone)
+      if (code) milestoneCounts[code] = (milestoneCounts[code] ?? 0) + 1
+    }
+    const milestoneLabel = (code: string) =>
+      dataset?.milestones.find((milestone) => milestone.id === code)?.label.replace(/^M\d+\s*[-–:·]?\s*/, '') ?? ''
     const reviewCounts = {
       all: deliverables.length,
       pending: deliverables.filter((item) => reviewStatusBucket(item.approvalStatus) === 'pending').length,
@@ -647,19 +675,47 @@ function App() {
           .some((value) => value.toLowerCase().includes(query))
       const matchesStatus = reviewStatusFilter === 'all' ||
         reviewStatusBucket(item.approvalStatus) === reviewStatusFilter
-      const matchesMilestone = reviewMilestoneFilter === 'All milestones' ||
-        item.milestone === reviewMilestoneFilter
+      const matchesMilestone = reviewMilestoneFilter === 'all' ||
+        milestoneCode(item.milestone) === reviewMilestoneFilter
       return matchesSearch && matchesStatus && matchesMilestone
     })
 
     return (
       <>
         <section className="page-intro">
-          <div><span className="eyebrow dark-eyebrow">CLIENT REVIEW</span><h1>Review center</h1><p>Browse live deliverables by submission status and contractual milestone.</p></div>
+          <div><span className="eyebrow dark-eyebrow">CLIENT REVIEW</span><h1>Review center</h1><p>Browse live deliverables by section, submission status and contractual milestone.</p></div>
           <button className="button button-primary" disabled={isRefreshing} onClick={() => void refreshFromSheet()} type="button"><RefreshCw size={16} className={isRefreshing ? 'spin-icon' : ''} /> {isRefreshing ? 'Refreshing…' : 'Refresh reviews'}</button>
         </section>
+        <nav className="review-section-tabs" aria-label="Review sections">
+          <button
+            aria-pressed={reviewSection === 'all'}
+            className={`review-section-tab ${reviewSection === 'all' ? 'active' : ''}`}
+            onClick={() => setReviewSection('all')}
+            type="button"
+          >
+            <span className="review-section-icon"><FileCheck2 size={17} /></span>
+            <span className="review-section-text"><strong>All sections</strong><small>Every deliverable in the register</small></span>
+            <span className="review-section-count">{allDeliverables.length}</span>
+          </button>
+          {REVIEW_SECTIONS.map((section) => {
+            const Icon = reviewSectionIcons[section.key]
+            return (
+              <button
+                aria-pressed={reviewSection === section.key}
+                className={`review-section-tab review-section-${section.key} ${reviewSection === section.key ? 'active' : ''}`}
+                key={section.key}
+                onClick={() => setReviewSection(section.key)}
+                type="button"
+              >
+                <span className="review-section-icon"><Icon size={17} /></span>
+                <span className="review-section-text"><strong>{section.label}</strong><small>{section.description}</small></span>
+                <span className="review-section-count">{sectionCounts[section.key]}</span>
+              </button>
+            )
+          })}
+        </nav>
         <section className="review-summary-grid">
-          <article className="review-summary-card"><span>Total deliverables</span><strong>{reviewCounts.all}</strong><small>Live source register</small></article>
+          <article className="review-summary-card"><span>{activeSection ? `${activeSection.short} deliverables` : 'Total deliverables'}</span><strong>{reviewCounts.all}</strong><small>{activeSection ? activeSection.label : 'Live source register'}</small></article>
           <article className="review-summary-card review-summary-pending"><span>Awaiting submission</span><strong>{reviewCounts.pending}</strong><small>Not yet submitted</small></article>
           <article className="review-summary-card review-summary-review"><span>Submitted / in review</span><strong>{reviewCounts['in-review']}</strong><small>Review status in source</small></article>
           <article className="review-summary-card review-summary-approved"><span>Approved</span><strong>{reviewCounts.approved}</strong><small>Approval recorded</small></article>
@@ -667,10 +723,29 @@ function App() {
         <section className="panel review-toolbar">
           <div className="review-controls">
             <label className="search-field"><Search size={16} /><input aria-label="Search deliverables" value={reviewSearch} onChange={(event) => setReviewSearch(event.target.value)} placeholder="Search title, owner or reviewer" /></label>
-            <select aria-label="Filter by milestone" value={reviewMilestoneFilter} onChange={(event) => setReviewMilestoneFilter(event.target.value)}>
-              <option>All milestones</option>{milestones.map((milestone) => <option key={milestone}>{milestone}</option>)}
-            </select>
           </div>
+          <div className="review-filter-row">
+            <span className="review-filter-label">Milestone</span>
+            <div className="review-filter-list" aria-label="Filter by milestone">
+              {['all', ...milestoneOptions].map((code) => {
+                const name = code === 'all' ? '' : milestoneLabel(code)
+                return (
+                  <button
+                    aria-pressed={reviewMilestoneFilter === code}
+                    className={`review-filter-chip milestone-chip ${reviewMilestoneFilter === code ? 'active' : ''}`}
+                    key={code}
+                    onClick={() => setReviewMilestoneFilter(code)}
+                    title={name ? `${code} · ${name}` : undefined}
+                    type="button"
+                  >
+                    {code === 'all' ? 'All milestones' : <><b>{code}</b>{name && <em>{name}</em>}</>}<span>{milestoneCounts[code] ?? 0}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <div className="review-filter-row">
+            <span className="review-filter-label">Status</span>
           <div className="review-filter-list" aria-label="Filter by review status">
             {([
               ['all', 'All items'],
@@ -689,13 +764,14 @@ function App() {
               </button>
             ))}
           </div>
-          <div className="review-result-count">{visibleDeliverables.length} of {deliverables.length} deliverables</div>
+          </div>
+          <div className="review-result-count">{visibleDeliverables.length} of {deliverables.length} deliverables{activeSection ? ` in ${activeSection.label}` : ''}{reviewMilestoneFilter !== 'all' ? ` · ${reviewMilestoneFilter}` : ''}</div>
         </section>
         {visibleDeliverables.length === 0 ? (
           <section className="panel review-empty">
             <EmptyState
-              title={deliverables.length ? 'No matching deliverables' : 'No review records available'}
-              text={deliverables.length ? 'Try another search or filter.' : 'Live deliverables will appear after the Google Sheet connects.'}
+              title={deliverables.length ? 'No matching deliverables' : activeSection && allDeliverables.length ? `No ${activeSection.label} deliverables` : 'No review records available'}
+              text={deliverables.length ? 'Try another search or filter.' : activeSection && allDeliverables.length ? 'Set the Section column in the Deliverables and Approvals tab to place items here.' : 'Live deliverables will appear after the Google Sheet connects.'}
             />
           </section>
         ) : (
@@ -703,6 +779,7 @@ function App() {
             {visibleDeliverables.map((item, index) => {
               const evidenceUrl = safeExternalUrl(item.evidence)
               const thumbnailUrl = safeThumbnailUrl(item.thumbnail)
+              const section = REVIEW_SECTIONS.find((entry) => entry.key === reviewSectionFor(item))
               return (
                 <article className="review-card" key={item.id}>
                   {thumbnailUrl ? (
@@ -724,6 +801,7 @@ function App() {
                       <span className={`approval-pill ${statusTone(item.approvalStatus)}`}>{item.approvalStatus || 'Not recorded'}</span>
                     </div>
                     <h2>{item.description}</h2>
+                    {section && <span className={`review-section-tag review-section-${section.key}`}>{section.label}</span>}
                     <div className="review-card-dates">
                       <span>Planned: <strong>{dateLabel(item.plannedSubmission)}</strong></span>
                       {item.actualSubmission && <span>Submitted: <strong>{dateLabel(item.actualSubmission)}</strong></span>}

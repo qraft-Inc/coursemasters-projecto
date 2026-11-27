@@ -113,6 +113,7 @@ function mapDeliverables(rows: SourceRow[]): Deliverable[] {
       approvalDate: stringValue(row['Approval date']),
       evidence: stringValue(row['Evidence or link']),
       thumbnail: stringValue(row.Thumbnail),
+      section: stringValue(row.Section ?? row.Category),
     }]
   })
 }

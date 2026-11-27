@@ -2626,6 +2626,136 @@
   }
 }
 
+.review-section-tabs {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 13px;
+}
+
+.review-section-tab {
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid #e8ecea;
+  border-radius: 8px;
+  color: #344a3c;
+  cursor: pointer;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  padding: 12px 13px;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.review-section-tab:hover {
+  border-color: #cfd9d3;
+}
+
+.review-section-tab.active {
+  border-color: #203d2f;
+  box-shadow: inset 0 0 0 1px #203d2f;
+}
+
+.review-section-icon {
+  align-items: center;
+  background: #edf2ee;
+  border-radius: 7px;
+  color: #315746;
+  display: inline-flex;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+}
+
+.review-section-project-management .review-section-icon {
+  background: #f1edf8;
+  color: #6a5596;
+}
+
+.review-section-lms .review-section-icon {
+  background: #e9f4ec;
+  color: #3f7a52;
+}
+
+.review-section-course-development .review-section-icon {
+  background: #eaf0f8;
+  color: #4d6f9e;
+}
+
+.review-section-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.review-section-text strong {
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.review-section-text small {
+  color: #8b9690;
+  font-size: 8.5px;
+  line-height: 1.35;
+}
+
+.review-section-count {
+  background: #edf2ee;
+  border-radius: 10px;
+  color: #59685f;
+  font-size: 9px;
+  font-weight: 600;
+  min-width: 20px;
+  padding: 2px 6px;
+  text-align: center;
+}
+
+.review-section-tab.active .review-section-count {
+  background: #203d2f;
+  color: #fff;
+}
+
+.review-section-tag {
+  align-self: flex-start;
+  border-radius: 10px;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 2px 0 9px;
+  padding: 3px 8px;
+}
+
+.review-section-tag.review-section-project-management {
+  background: #f1edf8;
+  color: #6a5596;
+}
+
+.review-section-tag.review-section-lms {
+  background: #e9f4ec;
+  color: #3f7a52;
+}
+
+.review-section-tag.review-section-course-development {
+  background: #eaf0f8;
+  color: #4d6f9e;
+}
+
+@media (max-width: 1120px) {
+  .review-section-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .review-section-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .review-summary-grid {
   display: grid;
   gap: 11px;
@@ -2753,6 +2883,46 @@
 .review-filter-chip.active > span {
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
+}
+
+.review-filter-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.review-filter-label {
+  color: #8b9690;
+  flex: 0 0 62px;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.milestone-chip b {
+  font-weight: 700;
+}
+
+.milestone-chip em {
+  font-style: normal;
+  max-width: 170px;
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .review-filter-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .milestone-chip em {
+    display: none;
+  }
 }
 
 .review-result-count {
